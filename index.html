@@ -98,14 +98,14 @@
   </div>
 
   <script>
-    // 1. 這裡是你的作品資料（之後可換成自己的圖片網址與文字）
+    // 1. 作品清單（已加入你的 test-1.jpg 作為作品四）
     const defaultWorks = [
       {
         id: "work-1",
         title: "作品一：極簡幾何光影",
         author: "王小明",
         desc: "運用幾何線條與自然光影變化呈現空間感。",
-        image: "./test-1.jpg",
+        image: "https://picsum.photos/id/1015/600/400",
         votes: 12
       },
       {
@@ -123,12 +123,23 @@
         desc: "透過長曝光手法捕捉林間霧氣流動的瞬間。",
         image: "https://picsum.photos/id/1025/600/400",
         votes: 15
+      },
+      {
+        id: "work-4",
+        title: "作品四：我的測試照片",
+        author: "創作者",
+        desc: "使用 test-1.jpg 測試顯示的新增作品。",
+        image: "./test-1.jpg",
+        votes: 0
       }
     ];
 
-    // 暫時用瀏覽器 localStorage 記錄票數（下一步接 Firebase 後就會變全網同步）
-    let works = JSON.parse(localStorage.getItem("demo_works")) || defaultWorks;
-    let votedIds = JSON.parse(localStorage.getItem("demo_voted")) || [];
+    // 已更換為 demo_works_v2，確保瀏覽器載入最新清單（不會卡在舊的 3 件作品）
+    const STORAGE_KEY = "demo_works_v2";
+    const VOTED_KEY = "demo_voted_v2";
+
+    let works = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultWorks;
+    let votedIds = JSON.parse(localStorage.getItem(VOTED_KEY)) || [];
 
     function render() {
       const gallery = document.getElementById("gallery");
@@ -143,40 +154,3 @@
             <div class="card-title">${work.title}</div>
             <div class="card-author">作者：${work.author}</div>
             <div class="card-desc">${work.desc}</div>
-            <div class="card-footer">
-              <span class="votes">票數：${work.votes}</span>
-              <button ${hasVoted ? "disabled" : ""} onclick="vote('${work.id}')">
-                ${hasVoted ? "已投票" : "投他一票"}
-              </button>
-            </div>
-          </div>
-        `;
-        gallery.appendChild(card);
-      });
-    }
-
-    function vote(id) {
-      if (votedIds.includes(id)) return;
-      const target = works.find(w => w.id === id);
-      if (target) {
-        target.votes += 1;
-        votedIds.push(id);
-        localStorage.setItem("demo_works", JSON.stringify(works));
-        localStorage.setItem("demo_voted", JSON.stringify(votedIds));
-        render();
-      }
-    }
-
-    function openModal(src) {
-      document.getElementById("modalImg").src = src;
-      document.getElementById("modal").classList.add("active");
-    }
-
-    function closeModal() {
-      document.getElementById("modal").classList.remove("active");
-    }
-
-    render();
-  </script>
-</body>
-</html>

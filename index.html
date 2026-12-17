@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>作品展示與公開投票</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem 1rem;
+    }
+    .container { max-width: 1000px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 2.5rem; }
+    header h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+    header p { color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s;
+    }
+    .card:hover { transform: translateY(-3px); }
+    .card img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      cursor: pointer;
+    }
+    .card-body { padding: 1.25rem; flex: 1; display: flex; flex-direction: column; }
+    .card-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.25rem; }
+    .card-author { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.75rem; }
+    .card-desc { font-size: 0.95rem; line-height: 1.5; margin-bottom: 1.25rem; flex: 1; }
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 0.9rem;
+    }
+    .votes { font-weight: 700; color: var(--primary); font-size: 1.05rem; }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0.5rem 1.1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover { background: var(--primary-hover); }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    /* 放大預覽視窗 (Lightbox) */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+    .modal.active { display: flex; }
+    .modal img { max-width: 90%; max-height: 90vh; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>年度作品展示與投票</h1>
+      <p>點擊圖片可放大檢視，請為你喜歡的作品投下神聖的一票！</p>
+    </header>
+    <div id="gallery" class="grid"></div>
+  </div>
+
+  <div id="modal" class="modal" onclick="closeModal()">
+    <img id="modalImg" src="" alt="作品放大圖" />
+  </div>
+
+  <script>
+    // 1. 這裡是你的作品資料（之後可換成自己的圖片網址與文字）
+    const defaultWorks = [
+      {
+        id: "work-1",
+        title: "作品一：極簡幾何光影",
+        author: "王小明",
+        desc: "運用幾何線條與自然光影變化呈現空間感。",
+        image: "https://picsum.photos/id/1015/600/400",
+        votes: 12
+      },
+      {
+        id: "work-2",
+        title: "作品二：城市晨曦",
+        author: "陳大華",
+        desc: "記錄清晨六點的城市天際線與微光。",
+        image: "https://picsum.photos/id/1018/600/400",
+        votes: 8
+      },
+      {
+        id: "work-3",
+        title: "作品三：靜謐森林",
+        author: "林美美",
+        desc: "透過長曝光手法捕捉林間霧氣流動的瞬間。",
+        image: "https://picsum.photos/id/1025/600/400",
+        votes: 15
+      }
+    ];
+
+    // 暫時用瀏覽器 localStorage 記錄票數（下一步接 Firebase 後就會變全網同步）
+    let works = JSON.parse(localStorage.getItem("demo_works")) || defaultWorks;
+    let votedIds = JSON.parse(localStorage.getItem("demo_voted")) || [];
+
+    function render() {
+      const gallery = document.getElementById("gallery");
+      gallery.innerHTML = "";
+      works.forEach(work => {
+        const hasVoted = votedIds.includes(work.id);
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <img src="${work.image}" alt="${work.title}" onclick="openModal('${work.image}')" />
+          <div class="card-body">
+            <div class="card-title">${work.title}</div>
+            <div class="card-author">作者：${work.author}</div>
+            <div class="card-desc">${work.desc}</div>
+            <div class="card-footer">
+              <span class="votes">票數：${work.votes}</span>
+              <button ${hasVoted ? "disabled" : ""} onclick="vote('${work.id}')">
+                ${hasVoted ? "已投票" : "投他一票"}
+              </button>
+            </div>
+          </div>
+        `;
+        gallery.appendChild(card);
+      });
+    }
+
+    function vote(id) {
+      if (votedIds.includes(id)) return;
+      const target = works.find(w => w.id === id);
+      if (target) {
+        target.votes += 1;
+        votedIds.push(id);
+        localStorage.setItem("demo_works", JSON.stringify(works));
+        localStorage.setItem("demo_voted", JSON.stringify(votedIds));
+        render();
+      }
+    }
+
+    function openModal(src) {
+      document.getElementById("modalImg").src = src;
+      document.getElementById("modal").classList.add("active");
+    }
+
+    function closeModal() {
+      document.getElementById("modal").classList.remove("active");
+    }
+
+    render();
+  </script>
+</body>
+</html>

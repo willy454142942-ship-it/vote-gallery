@@ -44,6 +44,7 @@
       height: 200px;
       object-fit: cover;
       cursor: pointer;
+      background: #e2e8f0;
     }
     .card-body { padding: 1.25rem; flex: 1; display: flex; flex-direction: column; }
     .card-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.25rem; }
@@ -69,7 +70,6 @@
     }
     button:hover { background: var(--primary-hover); }
     button:disabled { background: #94a3b8; cursor: not-allowed; }
-    /* 放大預覽視窗 (Lightbox) */
     .modal {
       display: none;
       position: fixed;
@@ -98,7 +98,6 @@
   </div>
 
   <script>
-    // 1. 作品清單（已加入你的 test-1.jpg 作為作品四）
     const defaultWorks = [
       {
         id: "work-1",
@@ -134,12 +133,21 @@
       }
     ];
 
-    // 已更換為 demo_works_v2，確保瀏覽器載入最新清單（不會卡在舊的 3 件作品）
-    const STORAGE_KEY = "demo_works_v2";
-    const VOTED_KEY = "demo_voted_v2";
+    const STORAGE_KEY = "demo_works_v3";
+    const VOTED_KEY = "demo_voted_v3";
 
-    let works = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultWorks;
-    let votedIds = JSON.parse(localStorage.getItem(VOTED_KEY)) || [];
+    function loadData(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    let works = loadData(STORAGE_KEY, defaultWorks);
+    let votedIds = loadData(VOTED_KEY, []);
 
     function render() {
       const gallery = document.getElementById("gallery");
@@ -154,3 +162,42 @@
             <div class="card-title">${work.title}</div>
             <div class="card-author">作者：${work.author}</div>
             <div class="card-desc">${work.desc}</div>
+            <div class="card-footer">
+              <span class="votes">票數：${work.votes}</span>
+              <button ${hasVoted ? "disabled" : ""} onclick="vote('${work.id}')">
+                ${hasVoted ? "已投票" : "投他一票"}
+              </button>
+            </div>
+          </div>
+        `;
+        gallery.appendChild(card);
+      });
+    }
+
+    function vote(id) {
+      if (votedIds.includes(id)) return;
+      const target = works.find(w => w.id === id);
+      if (target) {
+        target.votes += 1;
+        votedIds.push(id);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(works));
+          localStorage.setItem(VOTED_KEY, JSON.stringify(votedIds));
+        } catch (e) {}
+        render();
+      }
+    }
+
+    function openModal(src) {
+      document.getElementById("modalImg").src = src;
+      document.getElementById("modal").classList.add("active");
+    }
+
+    function closeModal() {
+      document.getElementById("modal").classList.remove("active");
+    }
+
+    render();
+  </script>
+</body>
+</html>
